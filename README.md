@@ -6,17 +6,7 @@ Use `/cd` to switch working directories within the running [pi coding agent](htt
 
 ## Cross-repository integration
 
-```mermaid
-flowchart TD
-    library["Library repository<br/>Implement and debug a library change"]
-    downstream["Downstream repository<br/>Use its tools, AGENTS.md, skills, and extensions"]
-    integrate["Integrate and test the library change<br/>Use the earlier decisions and debugging notes"]
-    resume["Resume the same session in the downstream repository"]
-
-    library -->|"/cd keeps the session ID, file, and history"| downstream
-    downstream --> integrate
-    integrate -.->|"Later, quit and start pi here"| resume
-```
+![Keep the same pi session while switching repositories and reloading the destination's tools and project context.](docs/images/cross-repository-integration.svg)
 
 Replace `<downstream-repository-path>` with the path to the downstream checkout.
 
