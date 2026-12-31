@@ -1,6 +1,30 @@
 # pi-cd
 
-Add `/cd` to the [pi coding agent](https://github.com/earendil-works/pi). Switch working directories within the same pi process while keeping the session ID, file, name, and history. Pi reloads its tools and project context for the destination. When you start pi there later, you can resume the same session.
+**Continue the same pi session across repositories with the destination's tools and project context.**
+
+Use `/cd` to switch working directories within the running [pi coding agent](https://github.com/earendil-works/pi) process. The session keeps its ID, file, name, and conversation history. Pi loads the destination's project instructions (`AGENTS.md`), skills, and extensions.
+
+## Cross-repository integration
+
+```mermaid
+flowchart TD
+    library["Library repository<br/>Implement and debug a library change"]
+    downstream["Downstream repository<br/>Use its tools, AGENTS.md, skills, and extensions"]
+    integrate["Integrate and test the library change<br/>Use the earlier decisions and debugging notes"]
+    resume["Resume the same session in the downstream repository"]
+
+    library -->|"/cd keeps the session ID, file, and history"| downstream
+    downstream --> integrate
+    integrate -.->|"Later, quit and start pi here"| resume
+```
+
+Replace `<downstream-repository-path>` with the path to the downstream checkout.
+
+```text
+/cd "<downstream-repository-path>"
+```
+
+See [when pi resumes the session automatically](#resuming-after-a-restart).
 
 ## Installation
 
