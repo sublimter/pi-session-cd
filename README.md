@@ -4,13 +4,19 @@ Add `/cd` to the [pi coding agent](https://github.com/earendil-works/pi). Switch
 
 ## Installation
 
-Switching directories within the same session supports pi `1.12.0` and requires Node.js `22.19.0` or later. Run `pi --version` to check your pi version.
+Switching directories within the same session supports pi `1.12.0` and requires Node.js `22.19.0` or later. Run `pi --version` to check your pi version. Choose one installation method.
+
+### Install from GitHub
 
 ```bash
 pi install git:github.com/sublimter/pi-extension-cd
 ```
 
-Start pi or run `/reload` in an open session. If the source is already in `~/.pi/agent/extensions/pi-cd/`, pi discovers it automatically at startup or on `/reload`.
+Start pi or run `/reload` in an open session.
+
+### Load a local copy
+
+Place the package directory at `~/.pi/agent/extensions/pi-cd/`. If it's already there, start pi or run `/reload` in the current session to load it.
 
 ## Usage
 
@@ -30,14 +36,19 @@ Matching is case-insensitive and accepts nonconsecutive characters. Completion s
 
 ## Resuming after a restart
 
-After `/cd` succeeds, the extension records the session file for the destination directory. Quit pi, then run `pi` from that directory to resume the same session automatically. `pi -c` also checks the record if pi's built-in continue command finds no session.
+The extension records the session file for a directory after a successful `/cd` and when you quit an interactive session that has been saved. A plain `pi` launch in that directory checks the record when pi starts with an empty interactive session. Typing during startup cancels a pending automatic resume.
 
-Explicit session flags take precedence. Use `/new` to start a separate conversation. Automatic resume requires interactive mode and a valid saved session.
+`pi -c` uses the session found by pi's built-in lookup first. If that lookup finds none, the extension checks its record. For example, move session X from directory A to B with `/cd`. If the built-in lookup in B finds an older session Y, `pi` can resume X and `pi -c` opens Y. Flags such as `--session` and `--resume` skip the extension's automatic resume.
+
+`/new` starts a separate conversation in the current pi process. If you quit before pi saves that conversation, the previous record may still be used on the next launch.
+
+Moving session X again from B to C updates the working directory in its session file. The record for B then stops matching X. Automatic resume also requires the recorded session storage directory to match your current settings.
 
 ## Compatibility
 
 - The `--no-session` flag disables directory switching and automatic resume. Switching requires the agent to be idle with an empty message queue.
-- The session file stays at its original path. Use `pi --session <session-file>` to resume it explicitly.
+- The session file stays at its original path. Use `pi --session <session-file>` to resume it explicitly, including after a fatal switch error if the directory rollback succeeded.
+- Cancelling a switch keeps the current session open. A fatal error during the switch can cause pi to exit.
 - Use one pi process per session file. Quit the first process before starting pi in the destination directory.
 - Check compatibility before upgrading pi. See the [implementation and verification notes (Chinese)](docs/design.md) for details on switching, storage, and testing.
 
