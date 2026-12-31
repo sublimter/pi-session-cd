@@ -1,4 +1,4 @@
-# pi-cd
+# pi-session-cd
 
 **Continue the same pi session across repositories with the destination's tools and project context.**
 
@@ -40,7 +40,7 @@ Start pi or run `/reload` in an open session.
 
 ### Load a local copy
 
-Place the package directory at `~/.pi/agent/extensions/pi-cd/`. If it's already there, start pi or run `/reload` in the current session to load it.
+Place the package directory under `~/.pi/agent/extensions/`, which is pi's default user extensions directory. If you already have a copy there, update it in place and start pi or run `/reload`.
 
 ## Usage
 

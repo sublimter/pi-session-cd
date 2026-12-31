@@ -406,5 +406,5 @@ test("never dispatches another extension's /cd as an automatic restore", async (
   f.remember();
   f.pi.getCommands = () => [];
   await staysFresh(f);
-  assert.match(f.notices.at(-1).text, /pi-cd command is not available/);
+  assert.match(f.notices.at(-1).text, /Cannot find this extension's \/cd command/);
 });

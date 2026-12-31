@@ -120,7 +120,7 @@ export function installAutoResume(pi) {
           return;
         }
         const command = cdCommands(pi)[0];
-        if (!command) throw new Error("The pi-cd command is not available.");
+        if (!command) throw new Error("Cannot find this extension's /cd command.");
         pi.sendUserMessage(`/${command.name}`, { expandPromptTemplates: true });
       } catch (error) {
         cancel();
