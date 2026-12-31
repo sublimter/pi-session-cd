@@ -1,20 +1,20 @@
 # pi-cd
 
-为 [pi coding agent](https://github.com/earendil-works/pi) 添加 `/cd`。在当前 pi 进程内切换工作目录，保留会话 ID、文件、名称和历史。重新加载目标目录的工具与项目上下文。在目标目录重新启动 pi 时，可继续这个会话。
+Add `/cd` to the [pi coding agent](https://github.com/earendil-works/pi). Switch working directories within the same pi process while keeping the session ID, file, name, and history. Pi reloads its tools and project context for the destination. When you start pi there later, you can resume the same session.
 
-## 安装
+## Installation
 
-同会话切换支持 pi `1.12.0`，需要 Node.js `22.19.0` 或更新版本。运行 `pi --version` 确认版本。
+Switching directories within the same session supports pi `1.12.0` and requires Node.js `22.19.0` or later. Run `pi --version` to check your pi version.
 
 ```bash
 pi install git:github.com/sublimter/pi-extension-cd
 ```
 
-启动 pi。已经打开的 pi 会话可执行 `/reload`。如果已将源码放在用户级扩展目录 `~/.pi/agent/extensions/pi-cd/`，pi 会自动加载，直接启动或 `/reload` 即可。
+Start pi or run `/reload` in an open session. If the source is already in `~/.pi/agent/extensions/pi-cd/`, pi discovers it automatically at startup or on `/reload`.
 
-## 使用
+## Usage
 
-在 pi 输入框中执行：
+Enter any of these commands in pi.
 
 ```text
 /cd
@@ -24,24 +24,24 @@ pi install git:github.com/sublimter/pi-extension-cd
 /cd '../My Project'
 ```
 
-裸 `/cd` 显示当前工作目录。输入 `/cd ~/m` 时可按 `↑` / `↓` 选择候选，按 `Tab` 补全路径，再按 `Enter` 切换。
+Run `/cd` without arguments to see the current working directory. Type `/cd ~/m` to bring up directory suggestions. Use the arrow keys to select a directory, press `Tab` to complete the path, then press `Enter` to switch.
 
-补全支持大小写不敏感和非连续字符匹配，候选来自路径最后一段所在的父目录。输入 `.` 可列出匹配的隐藏目录。可以用 `!pwd` 验证 shell 的工作目录。
+Matching is case-insensitive and accepts nonconsecutive characters. Completion searches the parent directory of the last path segment. Start that segment with `.` to include matching hidden directories. Run `!pwd` to verify the shell's working directory.
 
-## 重启后恢复
+## Resuming after a restart
 
-`/cd` 成功后，扩展会记录目标目录与会话文件的对应关系。退出后，在目标目录执行 `pi` 即可自动恢复。`pi -c` 在原生继续功能找不到会话时，也会查这条记录。
+After `/cd` succeeds, the extension records the session file for the destination directory. Quit pi, then run `pi` from that directory to resume the same session automatically. `pi -c` also checks the record if pi's built-in continue command finds no session.
 
-显式选择会话的参数优先。输入 `/new` 后可正常开始另一段对话。自动恢复适用于交互模式和有效的已保存会话。
+Explicit session flags take precedence. Use `/new` to start a separate conversation. Automatic resume requires interactive mode and a valid saved session.
 
-## 兼容性
+## Compatibility
 
-- `--no-session` 模式无法切换或自动恢复。目录切换要求 agent 空闲且消息队列为空。
-- 会话文件保留在原位置。可用 `pi --session <会话文件>` 显式恢复。
-- 同一个会话文件应由单个 pi 进程使用。先退出原进程，再在目标目录启动 pi。
-- 升级 pi 前检查版本兼容性。切换顺序、存储和验证细节见 [实现与验证说明](docs/design.md)。
+- The `--no-session` flag disables directory switching and automatic resume. Switching requires the agent to be idle with an empty message queue.
+- The session file stays at its original path. Use `pi --session <session-file>` to resume it explicitly.
+- Use one pi process per session file. Quit the first process before starting pi in the destination directory.
+- Check compatibility before upgrading pi. See the [implementation and verification notes (Chinese)](docs/design.md) for details on switching, storage, and testing.
 
-## 本地开发
+## Local development
 
 ```bash
 git clone https://github.com/sublimter/pi-extension-cd.git
@@ -52,4 +52,4 @@ npm test
 pi -e .
 ```
 
-许可见 [LICENSE](LICENSE)。
+Licensed under [Apache 2.0](LICENSE).
