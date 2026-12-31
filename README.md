@@ -20,18 +20,20 @@ See [when pi resumes the session automatically](#resuming-after-a-restart).
 
 Switching directories within the same session supports pi `1.12.0` and requires Node.js `22.19.0` or later. Run `pi --version` to check your pi version. Choose one installation method, then start pi or run `/reload` in an open session.
 
+### Install from npm
+
+Install the latest release of [pi-session-cd](https://www.npmjs.com/package/pi-session-cd).
+
+```bash
+pi install npm:pi-session-cd
+```
+
+To pin version `0.1.2`, run `pi install npm:pi-session-cd@0.1.2` instead.
+
 ### Install from GitHub
 
 ```bash
 pi install git:github.com/sublimter/pi-session-cd
-```
-
-### Install from npm (after publication)
-
-Version `0.1.2` must be published to npm before this method is available.
-
-```bash
-pi install npm:pi-session-cd@0.1.2
 ```
 
 ### Load a local copy
