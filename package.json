@@ -1,0 +1,23 @@
+{
+  "name": "pi-cd",
+  "version": "0.1.0",
+  "description": "Switch pi directories with fuzzy /cd completion and automatically resume the same session on restart.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "keywords": ["pi-package"],
+  "files": ["extensions"],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "check": "node --check extensions/cd.js && node --check extensions/auto-resume.js && node --check extensions/autocomplete.js && node --check extensions/session-reload.js && node --check extensions/storage.js && node --check test/cd.test.js && node --check test/auto-resume.test.js",
+    "test": "node --test test/*.test.js"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "1.12.0",
+    "@earendil-works/pi-tui": "*"
+  },
+  "pi": {
+    "extensions": ["./extensions/cd.js"]
+  }
+}
