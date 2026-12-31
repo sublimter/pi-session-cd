@@ -1,9 +1,18 @@
 {
   "name": "pi-session-cd",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Switch repositories with /cd while keeping the same pi session and loading the destination's tools and project context. Includes fuzzy completion and automatic resume.",
   "type": "module",
   "license": "Apache-2.0",
+  "author": "codebaby <liuxingsky555@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sublimter/pi-session-cd.git"
+  },
+  "homepage": "https://github.com/sublimter/pi-session-cd#readme",
+  "bugs": {
+    "url": "https://github.com/sublimter/pi-session-cd/issues"
+  },
   "keywords": ["pi-package"],
   "files": ["extensions"],
   "engines": {

@@ -6,7 +6,7 @@ Use `/cd` to switch working directories within the running [pi coding agent](htt
 
 ## Cross-repository integration
 
-![Keep the same pi session while switching repositories and reloading the destination's tools and project context.](docs/images/cross-repository-integration.svg)
+![Keep the same pi session while switching repositories and reloading the destination's tools and project context.](https://raw.githubusercontent.com/sublimter/pi-session-cd/0.1.2/docs/images/cross-repository-integration.svg)
 
 Replace `<downstream-repository-path>` with the path to the downstream checkout.
 
@@ -18,7 +18,7 @@ See [when pi resumes the session automatically](#resuming-after-a-restart).
 
 ## Installation
 
-Switching directories within the same session supports pi `1.12.0` and requires Node.js `22.19.0` or later. Run `pi --version` to check your pi version. Choose one installation method.
+Switching directories within the same session supports pi `1.12.0` and requires Node.js `22.19.0` or later. Run `pi --version` to check your pi version. Choose one installation method, then start pi or run `/reload` in an open session.
 
 ### Install from GitHub
 
@@ -26,7 +26,13 @@ Switching directories within the same session supports pi `1.12.0` and requires 
 pi install git:github.com/sublimter/pi-session-cd
 ```
 
-Start pi or run `/reload` in an open session.
+### Install from npm (after publication)
+
+Version `0.1.2` must be published to npm before this method is available.
+
+```bash
+pi install npm:pi-session-cd@0.1.2
+```
 
 ### Load a local copy
 
@@ -64,7 +70,7 @@ Moving session X again from B to C updates the working directory in its session 
 - The session file stays at its original path. Use `pi --session <session-file>` to resume it explicitly, including after a fatal switch error if the directory rollback succeeded.
 - Cancelling a switch keeps the current session open. A fatal error during the switch can cause pi to exit.
 - Use one pi process per session file. Quit the first process before starting pi in the destination directory.
-- Check compatibility before upgrading pi. See the [implementation and verification notes (Chinese)](docs/design.md) for details on switching, storage, and testing.
+- Check compatibility before upgrading pi. See the [implementation and verification notes (Chinese)](https://github.com/sublimter/pi-session-cd/blob/0.1.2/docs/design.md) for details on switching, storage, and testing.
 
 ## Local development
 
@@ -77,4 +83,4 @@ npm test
 pi -e .
 ```
 
-Licensed under [Apache 2.0](LICENSE).
+Licensed under [Apache 2.0](https://github.com/sublimter/pi-session-cd/blob/0.1.2/LICENSE).
