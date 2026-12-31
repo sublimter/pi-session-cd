@@ -18,6 +18,7 @@ import {
   createAgentSessionFromServices,
   createAgentSessionRuntime,
   createAgentSessionServices,
+  createEventBus,
   SessionManager,
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
@@ -44,6 +45,7 @@ async function workspace(t) {
   const inputs = new Set();
   let command;
   const pi = {
+    events: createEventBus(),
     on(event, handler) {
       const list = handlers.get(event) ?? [];
       list.push(handler);
@@ -586,6 +588,45 @@ test("failed nonlatest-branch switching removes only its temporary marker and ke
   assert.ok(restored.getEntries().some((entry) => entry.customType === "new-startup-state"));
   for (const entry of restored.getEntries().filter((entry) => entry.customType === "pi-cd")) {
     assert.equal(entry.data.cwd, f.old);
+  }
+});
+
+test("duplicate installs leave one usable /cd command", async (t) => {
+  const f = await workspace(t);
+  const first = f.command;
+  cd(f.pi);
+  assert.equal(f.command, first);
+  await first.handler(f.target, f.ctx);
+  assert.equal(f.ctx.cwd, f.target);
+  await f.command.handler(f.old, f.ctx);
+  assert.equal(f.ctx.cwd, f.old);
+});
+
+test("the first write preserves independent appends without selecting their branch", async (t) => {
+  const f = await workspace(t);
+  const manager = f.ctx.sessionManager;
+  manager.appendMessage({ role: "user", content: "original", timestamp: Date.now() });
+  const other = SessionManager.open(manager.getSessionFile());
+  const id = other.appendCustomEntry("independent", { keep: true });
+  await f.command.handler(f.target, f.ctx);
+  assert.equal(f.ctx.cwd, f.target);
+  assert.equal(f.ctx.sessionManager.getEntry(id).data.keep, true);
+  assert.ok(!f.ctx.sessionManager.getBranch().some((entry) => entry.id === id));
+});
+
+test("refuses replaced, truncated, conflicting and malformed session data before switching", async (t) => {
+  const f = await workspace(t);
+  const manager = f.ctx.sessionManager;
+  manager.appendMessage({ role: "user", content: "original", timestamp: Date.now() });
+  const file = manager.getSessionFile();
+  const original = readFileSync(file, "utf8");
+  for (const data of [original.replace(manager.getSessionId(), "another"), original.split("\n")[0] + "\n",
+    original.replace("original", "changed"), original + "broken\n"]) {
+    writeFileSync(file, data);
+    await f.command.handler(f.target, f.ctx);
+    assert.equal(f.ctx.cwd, f.old);
+    assert.equal(f.notices.at(-1).level, "error");
+    assert.equal(readFileSync(file, "utf8"), data);
   }
 });
 

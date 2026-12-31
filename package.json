@@ -1,6 +1,6 @@
 {
   "name": "pi-session-cd",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Switch repositories with /cd while keeping the same pi session and loading the destination's tools and project context. Includes fuzzy completion and automatic resume.",
   "type": "module",
   "license": "Apache-2.0",

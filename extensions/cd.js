@@ -1,13 +1,17 @@
 import { existsSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import { fuzzyFilter } from "@earendil-works/pi-tui";
 import { installAutoResume } from "./auto-resume.js";
 import { cdCommands, quotedCdCompletion } from "./autocomplete.js";
 import { prepareReload } from "./session-reload.js";
 import { writeAtomically } from "./storage.js";
+
+function normalizeSeparators(path) {
+  return sep === "/" ? path : path.replaceAll(sep, "/");
+}
 
 function writeSession(file, header, entries) {
   writeAtomically(file, (fd) => {
@@ -25,12 +29,21 @@ function preserveBranch(header, entries, leaf) {
   return snapshot.getEntries();
 }
 
-function saveLatestSession(file, manager, header, preparedMarker) {
+function saveLatestSession(file, manager, header, preparedMarker, initial = false) {
   let entries = manager.getEntries();
   if (existsSync(file)) {
     const [storedHeader, ...stored] = readFileSync(file, "utf8").split("\n").filter((line) => line.trim()).map(JSON.parse);
-    if (storedHeader?.type !== "session" || storedHeader.id !== header.id) {
+    if (storedHeader?.type !== "session" || storedHeader.id !== header.id ||
+      (initial && JSON.stringify(storedHeader) !== JSON.stringify(manager.getHeader()))) {
       throw new Error("Refusing to overwrite a different or invalid session.");
+    }
+    if (initial) {
+      // Session entries are append-only. A detached reader may have appended more entries.
+      const byId = new Map(stored.map((entry) => [entry.id, entry]));
+      if (byId.size !== stored.length || stored.some((entry) => !entry.id || entry.type === "session") ||
+        entries.some((entry) => JSON.stringify(byId.get(entry.id)) !== JSON.stringify(entry))) {
+        throw new Error("Refusing to overwrite conflicting session history.");
+      }
     }
     const latest = stored.filter((entry) => entry.id !== preparedMarker?.id);
     if (preparedMarker) {
@@ -50,6 +63,13 @@ function saveLatestSession(file, manager, header, preparedMarker) {
 }
 
 export default function (pi) {
+  // Local and package installs share the runtime event bus, even across separate module copies.
+  const channel = "pi-session-cd:registered";
+  let registered = false;
+  pi.events.emit(channel, () => { registered = true; });
+  if (registered) return;
+  const unsubscribe = pi.events.on(channel, (acknowledge) => acknowledge());
+  pi.on("session_shutdown", unsubscribe);
   const autoResume = installAutoResume(pi);
   let transition;
   pi.on("session_shutdown", () => { if (transition) transition.shutdownStarted = true; });
@@ -69,6 +89,7 @@ export default function (pi) {
     const quote = normalized[0] === '"' || normalized[0] === "'" ? normalized[0] : "";
     let raw = quote ? normalized.slice(1) : normalized;
     if (quote && raw.endsWith(quote)) raw = raw.slice(0, -1);
+    raw = normalizeSeparators(raw);
     if (raw === "~") raw = "~/";
     const slash = raw.lastIndexOf("/");
     const parent = raw.slice(0, slash + 1);
@@ -121,6 +142,7 @@ export default function (pi) {
           target = target.slice(1, -1);
         }
         if (!target) throw new Error("Directory path is empty.");
+        target = normalizeSeparators(target);
         if (target === "~" || target.startsWith("~/")) {
           target = `${homedir()}${target.slice(1)}`;
         }
@@ -153,10 +175,7 @@ export default function (pi) {
           if (!statSync(cwd).isDirectory()) throw new Error(`Not a directory: ${cwd}`);
           preparedMarker = saveLatestSession(sourceFile, manager, header, preparedMarker);
         });
-        const original = manager.getEntries();
-        const entries = preserveBranch(header, original, manager.getLeafId());
-        if (entries !== original) preparedMarker = entries.at(-1);
-        writeSession(sourceFile, header, entries);
+        preparedMarker = saveLatestSession(sourceFile, manager, header, undefined, true);
       } catch (error) {
         restoreOpen?.();
         ctx.ui.notify(`/cd: ${error.message}`, "error");

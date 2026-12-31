@@ -29,6 +29,7 @@ function fixture(t) {
   const notices = [];
   const requests = [];
   const terminalInputs = new Set();
+  const providers = [];
   let auto;
   let ctx;
   let resolve;
@@ -57,6 +58,14 @@ function fixture(t) {
       ui: {
         notify: (text, level) => notices.push({ text, level }), getEditorText: () => "",
         onTerminalInput: (handler) => { terminalInputs.add(handler); return () => terminalInputs.delete(handler); },
+        addAutocompleteProvider: (provider) => {
+          providers.push(provider);
+          for (const factory of providers) factory({});
+        },
+      },
+      newSession: async () => {
+        ctx = context(SessionManager.create(cwd));
+        return { cancelled: false };
       },
       switchSession: async (file, options) => {
         const next = SessionManager.open(file, ctx.sessionManager.getCustomSessionDir());
@@ -86,6 +95,7 @@ function fixture(t) {
     start: async (reason = "startup") => {
       await emit({ type: "session_start", reason }, ctx);
       await emit({ type: "resources_discover", cwd: ctx.cwd, reason: reason === "reload" ? "reload" : "startup" }, ctx);
+      for (const provider of providers) provider({});
     },
     shutdown: (reason = "quit") => emit({ type: "session_shutdown", reason }, ctx),
     reinstall: () => { handlers.clear(); auto = installAutoResume(pi); },
@@ -184,6 +194,46 @@ test("an existing native continue selection is not replaced or reloaded", async 
   await staysFresh(f);
   assert.equal(f.ctx.sessionManager.getSessionId(), f.saved.getSessionId());
   assert.deepEqual(f.ctx.sessionManager.getEntries(), f.saved.getEntries());
+});
+
+for (const local of [true, false]) {
+  test(`native -c skips a migrated session with local history: ${local}`, async (t) => {
+    const f = fixture(t);
+    const moved = SessionManager.create(f.cwd);
+    moved.appendMessage({ role: "user", content: "moved", timestamp: Date.now() });
+    const file = moved.getSessionFile();
+    const [header, ...rows] = readFileSync(file, "utf8").split("\n");
+    const data = [JSON.stringify({ ...JSON.parse(header), cwd: f.root }), ...rows].join("\n");
+    writeFileSync(file, data);
+    f.ctx = f.context(SessionManager.continueRecent(f.cwd));
+    assert.equal(f.ctx.sessionManager.getSessionId(), moved.getSessionId());
+    const previous = SessionManager.create(f.cwd);
+    if (local) previous.appendMessage({ role: "user", content: "local", timestamp: Date.now() });
+    process.argv = ["node", "pi", "-c"];
+    await f.start();
+    await f.completed;
+    assert.notEqual(f.ctx.sessionManager.getSessionId(), moved.getSessionId());
+    if (local) assert.equal(f.ctx.sessionManager.getSessionId(), previous.getSessionId());
+    else assert.deepEqual(f.ctx.sessionManager.getEntries(), []);
+    assert.equal(readFileSync(file, "utf8"), data);
+  });
+}
+
+test("automatic resume waits for all asynchronous discovery handlers", async (t) => {
+  const f = fixture(t);
+  f.remember();
+  const add = f.ctx.ui.addAutocompleteProvider;
+  let early;
+  f.pi.on("resources_discover", async (_event, ctx) => {
+    ctx.ui.addAutocompleteProvider((base) => base);
+    await tick();
+    early = f.requests.length;
+  });
+  await f.start();
+  assert.equal(early, 0);
+  assert.equal(f.ctx.ui.addAutocompleteProvider, add);
+  await f.completed;
+  assert.equal(f.ctx.sessionManager.getSessionId(), f.saved.getSessionId());
 });
 
 test("normal later startup metadata does not cancel restoration", { timeout: 2000 }, async (t) => {
