@@ -33,7 +33,7 @@ Switching directories within the same session supports pi `1.12.0` and requires 
 ### Install from GitHub
 
 ```bash
-pi install git:github.com/sublimter/pi-extension-cd
+pi install git:github.com/sublimter/pi-session-cd
 ```
 
 Start pi or run `/reload` in an open session.
@@ -79,8 +79,8 @@ Moving session X again from B to C updates the working directory in its session 
 ## Local development
 
 ```bash
-git clone https://github.com/sublimter/pi-extension-cd.git
-cd pi-extension-cd
+git clone https://github.com/sublimter/pi-session-cd.git
+cd pi-session-cd
 npm install --no-package-lock
 npm run check
 npm test
